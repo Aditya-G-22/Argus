@@ -1,0 +1,18 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Desktop screenshots — PRIVATE, never commit
+images/
+*.png
+
+# AI partner prompt + research notes — keep local, don't publish
+CLAUDE.md
+windows-computer-use-agent-research.md
