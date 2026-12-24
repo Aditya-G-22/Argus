@@ -3,7 +3,7 @@ import base64
 import io
 import pyautogui
 from PIL import Image
-import json
+import re
 import time
 
 MAX_STEPS = 10
@@ -24,6 +24,13 @@ while True :
         new_height = screenshot.height // 2
         resize_img = screenshot.resize((new_width, new_height), Image.Resampling.LANCZOS)
 
+        # get the real screen width and height
+        width, height = pyautogui.size()
+
+        # compute the scale we need to do get the actual co-ordinates
+        scale_x = width / new_width
+        scale_y = height / new_height
+
         # Convert PIL image directly to base64 in memory
         def pil_to_base64(img) :
             buffer = io.BytesIO()
@@ -35,25 +42,36 @@ while True :
         image_str = pil_to_base64(resize_img)
 
         prompt = f"""
-        You are an agent that controls a Windows computer by looking at screenshots and choosing actions.
+        You are a GUI agent. You are given a task and your action history, with screenshots. You need to perform the next action to complete the task.
 
-        Your goal: {goal}
+        ## Output Format
+        Thought: ...
+        Action: ...
 
-        You are given a screenshot of the current screen. Decide the single next action that moves toward the goal. If the goal is already achieved, respond with the done action.
+        ## Action Space
 
-        Respond with ONLY one action as JSON, in one of these forms:
-        - Click something:  {{"action": "click", "point_2d": [x, y]}}
-        - Type text:        {{"action": "type", "text": "the text to type"}}
-        - Press a key:      {{"action": "key", "key": "enter"}}
-        - Goal is complete: {{"action": "done"}}
+        click(start_box='<|box_start|>(x1,y1)<|box_end|>')
+        left_double(start_box='<|box_start|>(x1,y1)<|box_end|>')
+        right_single(start_box='<|box_start|>(x1,y1)<|box_end|>')
+        drag(start_box='<|box_start|>(x1,y1)<|box_end|>', end_box='<|box_start|>(x3,y3)<|box_end|>')
+        hotkey(key='ctrl c')
+        type(content='xxx')
+        scroll(start_box='<|box_start|>(x1,y1)<|box_end|>', direction='down or up or right or left')
+        wait()
+        finished()
+        call_user()
 
-        The point_2d values are pixel coordinates in the screenshot. Output only the JSON, nothing else.
+        ## Note
+        - Use English in `Thought` part.
+        - Write a small plan and summarize your next action in one sentence in `Thought` part.
+
+        ## User Instruction
+        {goal}
         """
 
         image_dict = {
-            "model" : "qwen2.5vl:7b",
+            "model" : "ui-tars",
             "prompt" : prompt,
-            "format" : "json",
             "images" : [image_str],
             "stream" : False 
         }
@@ -61,18 +79,11 @@ while True :
         response = requests.post(url = "http://localhost:11434/api/generate", json = image_dict)
 
         string = response.json()["response"]
-        data = json.loads(string)
-        print(data)
+        action = string.split("Action: ")[1]
+        name_of_the_action = action.split("(")[0]
 
-        # get the real screen width and height
-        width, height = pyautogui.size()
-
-        # compute the scale we need to do get the actual co-ordinates
-        scale_x = width / new_width
-        scale_y = height / new_height
-
-        if data["action"] == "click" :
-            coordinates = data["point_2d"]
+        if name_of_the_action == "click" :
+            coordinates = re.findall(r"\d+", action)            
 
             # define x and y values
             x = int(coordinates[0])
@@ -82,17 +93,43 @@ while True :
             scaled_x = int(x * scale_x)
             scaled_y = int(y * scale_y)
 
+            pyautogui.click(scaled_x, scaled_y)
+
+        elif name_of_the_action == "left_double" :
+            coordinates = re.findall(r"\d+", action)            
+        
+            # define x and y values
+            x = int(coordinates[0])
+            y = int(coordinates[1])
+        
+            # actual x and y co-ordinates
+            scaled_x = int(x * scale_x)
+            scaled_y = int(y * scale_y)
+        
             pyautogui.doubleClick(scaled_x, scaled_y)
 
-        elif data["action"] == "type" :
-            text = data["text"]
-            pyautogui.write(text)
+        elif name_of_the_action == "right_single" :
+            coordinates = re.findall(r"\d+", action)            
+        
+            # define x and y values
+            x = int(coordinates[0])
+            y = int(coordinates[1])
+        
+            # actual x and y co-ordinates
+            scaled_x = int(x * scale_x)
+            scaled_y = int(y * scale_y)
+        
+            pyautogui.rightClick(scaled_x, scaled_y)
 
-        elif data["action"] == "key" :
-            key = data["key"]
-            pyautogui.press(key)
+        # elif data["action"] == "type" :
+        #     text = data["text"]
+        #     pyautogui.write(text)
 
-        elif data["action"] == "done" :
+        # elif data["action"] == "key" :
+        #     key = data["key"]
+        #     pyautogui.press(key)
+
+        elif name_of_the_action == "finished" :
             print("Done !!")
             break
         step += 1
