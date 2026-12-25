@@ -8,6 +8,26 @@ import time
 
 MAX_STEPS = 10
 
+# Convert PIL image directly to base64 in memory
+def pil_to_base64(img) :
+    buffer = io.BytesIO()
+    img.save(
+        buffer, format = "PNG"
+    )
+    return base64.b64encode(buffer.getvalue()).decode("utf-8")
+
+# get the real screen width and height
+width = pyautogui.size()[0]
+height = pyautogui.size()[1]
+
+# calculate half dimensions and resize 
+new_width =  (width * 2) // 3
+new_height = (height * 2) // 3
+
+# compute the scale we need to do get the actual co-ordinates
+scale_x = width / new_width
+scale_y = height / new_height
+
 while True : 
     goal = input("What do you want the agent to do? : ")
 
@@ -19,27 +39,7 @@ while True :
     while step < MAX_STEPS : 
         # capture screenshot in memory 
         screenshot = pyautogui.screenshot()
-
-
-        # calculate half dimensions and resize 
-        new_width =  (screenshot.width * 2) // 3
-        new_height = (screenshot.height * 2) // 3
         resize_img = screenshot.resize((new_width, new_height), Image.Resampling.LANCZOS)
-
-        # get the real screen width and height
-        width, height = pyautogui.size()
-
-        # compute the scale we need to do get the actual co-ordinates
-        scale_x = width / new_width
-        scale_y = height / new_height
-
-        # Convert PIL image directly to base64 in memory
-        def pil_to_base64(img) :
-            buffer = io.BytesIO()
-            img.save(
-                buffer, format = "PNG"
-            )
-            return base64.b64encode(buffer.getvalue()).decode("utf-8")
 
         image_str = pil_to_base64(resize_img)
         action_history = "\n".join(history)
@@ -76,7 +76,6 @@ while True :
         {goal}
         """
 
-            
         image_dict = {
             "model" : "ui-tars",
             "prompt" : prompt,
@@ -87,7 +86,6 @@ while True :
 
 
         response = requests.post(url = "http://localhost:11434/api/generate", json = image_dict)
-        print(response.json())
 
         string = response.json()["response"]
         parts = string.split("Action: ")
@@ -135,9 +133,10 @@ while True :
             
                 pyautogui.rightClick(scaled_x, scaled_y)
 
-            # elif data["action"] == "type" :
-            #     text = data["text"]
-            #     pyautogui.write(text)
+            elif name_of_the_action == "type" :
+                after = action.split("content='")[1]
+                content = after.split("'")[0]
+                pyautogui.write(content)
 
             # elif data["action"] == "key" :
             #     key = data["key"]
