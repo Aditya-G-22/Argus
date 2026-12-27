@@ -38,8 +38,7 @@ def run_task(goal) :
             name_of_the_action = action.split("(")[0]
 
             if name_of_the_action == "click" :
-                coordinates = re.findall(r"\d+", action) 
-                print(coordinates)           
+                coordinates = re.findall(r"\d+", action)         
 
                 # define x and y values
                 x = int(coordinates[0])

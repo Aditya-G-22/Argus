@@ -11,7 +11,7 @@ client = Groq(api_key= os.getenv("GROQ_API_KEY"))
 def plan_task(goal) : 
 
     response = client.chat.completions.create(
-        model = "openai/gpt-oss-20b",
+        model = "openai/gpt-oss-120b",
         messages=[{
             "role" : "system",
             "content" : PLANNER_PROMPT,
