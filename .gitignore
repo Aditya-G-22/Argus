@@ -9,6 +9,9 @@ wheels/
 # Virtual environments
 .venv
 
+# Secrets — API keys, never commit
+.env
+
 # Desktop screenshots — PRIVATE, never commit
 images/
 *.png
