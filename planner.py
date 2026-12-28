@@ -1,14 +1,13 @@
 from dotenv import load_dotenv
 import os
 from groq import Groq
-import json
 from prompt import PLANNER_PROMPT
 
 load_dotenv()
 
 client = Groq(api_key= os.getenv("GROQ_API_KEY"))
 
-def plan_task(goal) : 
+def plan_task(goal, description) : 
 
     response = client.chat.completions.create(
         model = "openai/gpt-oss-120b",
@@ -19,14 +18,15 @@ def plan_task(goal) :
         },
         {
             "role" : "user",
-            "content" : goal
+            "content" : f"Overall goal {goal} : Current Screen Details {description}"
         }]
     )
 
     answer = response.choices[0].message.content
-    steps = json.loads(answer)
+    status = answer.strip()
 
-    return steps
+
+    return status
 
 if __name__ == "__main__" :
-    print(plan_task("open file explorer and search for downloads"))
+    print(plan_task("open notepad and type hello world", "Notepad is open with 'hello world' typed in it"))

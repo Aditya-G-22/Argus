@@ -8,7 +8,7 @@ user32 = ctypes.windll.user32
 
 SW_MINIMIZE = 6
 SW_RESTORE = 9
-MAX_STEPS = 10
+MAX_STEPS = 5
 
 def get_terminal_hwnd() :
     hwnd = kernel32.GetConsoleWindow()

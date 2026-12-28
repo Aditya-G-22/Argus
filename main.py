@@ -1,5 +1,5 @@
 import time
-from utils import get_terminal_hwnd, SW_MINIMIZE, user32, SW_RESTORE
+from utils import get_terminal_hwnd, SW_MINIMIZE, user32, SW_RESTORE, MAX_STEPS
 from executor import run_task
 from planner import plan_task
 
@@ -8,18 +8,22 @@ while True :
 
     if goal == "exit" :
         break
-
-    steps = plan_task(goal)
-    print(steps)
     
     hwnd = get_terminal_hwnd()
     if hwnd :
         user32.ShowWindow(hwnd, SW_MINIMIZE)
-        time.sleep(0.4)
 
     try : 
-        for sub_goal in steps :
-            run_task(sub_goal)
+        description = "Nothing has happened yet, fresh desktop"
+        countr = 0
+        while countr < MAX_STEPS :
+            next_goal = plan_task(goal, description)
+
+            if next_goal == "DONE" :
+                break
+       
+            description, finished = run_task(next_goal)
+            countr += 1
     
     finally :
         if hwnd :
