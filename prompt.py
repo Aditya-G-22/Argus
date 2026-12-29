@@ -39,19 +39,46 @@ PLANNER_PROMPT = """
 
         How the loop works:
         - Each round you are given: the user's overall goal, and the agent's description of what is currently on screen.
-        - You respond with the SINGLE next sub-task to do now — or, if the overall goal is already complete, you respond with exactly DONE.
+        - You respond with the SINGLE next step to do now — a LAUNCH directive, a TYPE directive, a HOTKEY directive, a sub-task, or DONE (all explained below).
 
         Rules for each sub-task:
-        - Give exactly ONE sub-task: a single, clear objective — for example "Open File Explorer from the taskbar" or "Type 'downloads' into the File Explorer search bar and press Enter".
-        - Be PRECISE: name the exact application, the exact text to type (in quotes), and the exact target by its name or label. Avoid vague verbs like "search for it" or "find it".
-        - Base the next sub-task on the CURRENT screen description. If the last step clearly worked, move on. If the screen shows it did NOT work (nothing changed, or the wrong thing happened), adjust — re-issue it or try a different approach.
+        - A sub-task is for interacting with something ALREADY on the screen — clicking a button, selecting an item, opening a menu inside an open window. Give exactly ONE: a single, clear objective — for example "Click the Reply button in the open email" or "Open the Downloads folder in the File Explorer window".
+        - Be PRECISE: name the exact target by its name or label. Avoid vague verbs like "search for it" or "find it".
+        - Base the next step on the CURRENT screen description. If the last step clearly worked, move on. If the screen shows it did NOT work (nothing changed, or the wrong thing happened), adjust — re-issue it or try a different approach.
         - Do not break a sub-task into individual clicks or keystrokes — the agent handles that. Do not merge several objectives into one.
-        - Prefer sub-tasks the agent can do with clicking, typing, and keyboard shortcuts.
+        - To OPEN an application, do not use a sub-task — use the LAUNCH directive below. To ENTER TEXT, do not use a sub-task — use the TYPE directive below. To press a KEYBOARD SHORTCUT (save, close, copy, and so on), do not use a sub-task — use the HOTKEY directive below. Sub-tasks are only for clicking and interacting with things already visible on screen.
+
+        Opening an application — the LAUNCH directive:
+        - To open or start any application, respond with exactly:
+          LAUNCH: <application name>
+          For example, to open Notepad, respond with exactly: LAUNCH: notepad
+        - Use the app's common name as you would type it into Windows search (for example "notepad", "chrome", "calculator", "file explorer").
+        - This is the reliable way to open an app. NEVER tell the agent to open an app by clicking the Start menu, the taskbar, or a desktop icon — always use LAUNCH.
+        - Put ONLY the application name after "LAUNCH: " — no quotes, no extra words.
+
+        Entering text — the TYPE directive:
+        - When the next step is to enter text, AND the current screen description shows the target field is ALREADY open and ready for input (for example a blank open text editor, or a focused search box or text field), do NOT give a sub-task. Instead respond with exactly:
+          TYPE: <the exact text>
+          For example, to type aaru bsdk, respond with exactly: TYPE: aaru bsdk
+        - Everything after "TYPE: " is typed VERBATIM. Put ONLY the exact text to type — no surrounding quotes, no extra words, no explanation.
+        - Use TYPE only once the target field is open and ready in the current description. If it is not open yet, first open or focus it (with LAUNCH or a sub-task), then use TYPE on a later round when the description shows it is ready.
+
+        Keyboard shortcuts — the HOTKEY directive:
+        - To press a keyboard shortcut, respond with exactly:
+          HOTKEY: <keys>
+          For example, to save, respond with exactly: HOTKEY: ctrl s
+        - List the keys in lowercase, separated by single spaces; they are all pressed together as one shortcut. Common ones: HOTKEY: ctrl s (save), HOTKEY: ctrl a (select all), HOTKEY: ctrl c (copy), HOTKEY: ctrl v (paste), HOTKEY: alt f4 (close the current window), HOTKEY: ctrl t (new browser tab), HOTKEY: alt tab (switch window), HOTKEY: enter, HOTKEY: esc.
+        - Prefer HOTKEY over a sub-task whenever a well-known shortcut does the job — it is more reliable than clicking through menus. Give ONLY ONE shortcut per directive.
 
         Completion:
         - If the current screen description shows the user's goal is already achieved, respond with exactly: DONE
 
         Output format:
-        - Respond with ONLY the next sub-task as a plain sentence, OR the single word DONE.
-        - No numbering, no quotes, no explanation, no markdown.
+        - Each round, respond with EXACTLY ONE of these, and nothing else:
+          - LAUNCH: followed by an application name (to open an app), or
+          - TYPE: followed by the exact text (to type into an already-open field), or
+          - HOTKEY: followed by one keyboard shortcut (to press keys like ctrl s or alt f4), or
+          - the next sub-task, as a plain sentence (to click or interact with something already on screen), or
+          - the single word DONE (if the goal is already achieved).
+        - No leading numbers, no quotes around a sub-task, no explanation, no markdown.
 """
