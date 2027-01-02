@@ -56,7 +56,9 @@ def run_task(goal, counter) :
 
 
     # fire the request at the local Ollama server running on this machine
+    timee = time.time()
     response = requests.post(url = "http://localhost:11434/api/generate", json = image_dict)
+    print(f"UI-TARS inference : {time.time() - timee:.2f}s")
 
     # ------------------------------------------------------------
     # 3. Read the model's reply and split it into its two halves
@@ -199,8 +201,11 @@ def run_task(goal, counter) :
         # a tiny number means basically nothing moved — tell the planner this step did nothing,
         # so it doesn't just keep re-issuing the same dead action
         if magnitude < 1000000 :
-            thoughts = thoughts + "(Note : the screen did not change after this step)"
-
+            screen_changed = "No"
+            thoughts = f" Action performed : {action} : Screen changed : {screen_changed} : Observation : {thoughts} (from vision model, may be wrong)"
+        else :
+            screen_changed = "Yes"
+            thoughts = f" Action performed : {action} : Screen changed : {screen_changed} : Observation : {thoughts} (from vision model, may be wrong)"
         # ------------------------------------------------------------
         # 6. Hand the result back to the loop
         # ------------------------------------------------------------

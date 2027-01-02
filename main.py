@@ -75,8 +75,21 @@ while True :
                     pyautogui.write(app_name)     # type the app name into search
                     time.sleep(1)                 # wait for the result before hitting Enter
                     pyautogui.press("enter")      # launch the top result
-                    description = f"{app_name} was launched"   # what we'll report back to the planner
+                    
+                    opened = False
+                    i = 0
 
+                    for i in range(25) :
+                        if any(app_name.lower() in t.lower() for t in pyautogui.getAllTitles()) :
+                            opened = True
+                            break
+                        time.sleep(0.2)
+
+                    if opened :
+                        description = f"{app_name} was launched"   # what we'll report back to the planner
+                    else :
+                        description = f"{app_name} did not open"
+                        
                 # HOTKEY: press a keyboard shortcut deterministically (e.g. ctrl s, alt f4)
                 elif next_goal.startswith("HOTKEY:") :
                     hotkey = next_goal.removeprefix("HOTKEY:").strip()  # e.g. "ctrl s"
