@@ -39,7 +39,7 @@ PLANNER_PROMPT = """
 
         How the loop works:
         - Each round you are given: the user's overall goal, and the agent's description of what is currently on screen.
-        - You respond with the SINGLE next step to do now — a LAUNCH directive, a TYPE directive, a HOTKEY directive, a sub-task, or DONE (all explained below).
+        - You respond with the SINGLE next step to do now — a LAUNCH directive, a TYPE directive, a HOTKEY directive, a sub-task, DONE, or FAILED (all explained below).
 
         Rules for each sub-task:
         - A sub-task is for interacting with something ALREADY on the screen — clicking a button, selecting an item, opening a menu inside an open window. Give exactly ONE: a single, clear objective — for example "Click the Reply button in the open email" or "Open the Downloads folder in the File Explorer window".
@@ -73,12 +73,20 @@ PLANNER_PROMPT = """
         Completion:
         - If the current screen description shows the user's goal is already achieved, respond with exactly: DONE
 
+        Giving up — the FAILED directive:
+        - If the goal genuinely cannot be achieved, respond with exactly:
+          FAILED: <short reason>
+          For example: FAILED: the target app does not seem to be installed
+        - Use this ONLY after you have really tried and adjusted — for example when the screen description keeps saying nothing changed, or the same step keeps coming back with an error, and you have no other approach left. Do NOT give up after a single setback; try a different approach first.
+        - Put a brief reason after "FAILED: " so the user knows why it stopped.
+
         Output format:
         - Each round, respond with EXACTLY ONE of these, and nothing else:
           - LAUNCH: followed by an application name (to open an app), or
           - TYPE: followed by the exact text (to type into an already-open field), or
           - HOTKEY: followed by one keyboard shortcut (to press keys like ctrl s or alt f4), or
           - the next sub-task, as a plain sentence (to click or interact with something already on screen), or
-          - the single word DONE (if the goal is already achieved).
+          - the single word DONE (if the goal is already achieved), or
+          - FAILED: followed by a short reason (only if the goal truly cannot be done).
         - No leading numbers, no quotes around a sub-task, no explanation, no markdown.
 """

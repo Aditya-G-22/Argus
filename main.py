@@ -57,36 +57,44 @@ while True :
             if next_goal == "DONE" :
                 break
 
+            if next_goal.startswith("FAILED:") :
+                reason = next_goal.removeprefix("FAILED:").strip()
+                print(f"Agent couldn't finish : {reason}")
+                break
+
             # ------------------------------------------------------------
             # the planner's answer is one of a few kinds; work out which one
             # ------------------------------------------------------------
 
             # LAUNCH: open an app reliably with the keyboard (Win -> type name -> Enter)
-            if next_goal.startswith("LAUNCH:") :
-                app_name = next_goal.removeprefix("LAUNCH:").strip()  # pull out the app name
-                pyautogui.press("win")        # open the Start menu (its search box is focused)
-                time.sleep(0.5)               # wait for the menu to actually appear
-                pyautogui.write(app_name)     # type the app name into search
-                time.sleep(1)                 # wait for the result before hitting Enter
-                pyautogui.press("enter")      # launch the top result
-                description = f"{app_name} was launched"   # what we'll report back to the planner
+            try :
+                if next_goal.startswith("LAUNCH:") :
+                    app_name = next_goal.removeprefix("LAUNCH:").strip()  # pull out the app name
+                    pyautogui.press("win")        # open the Start menu (its search box is focused)
+                    time.sleep(0.5)               # wait for the menu to actually appear
+                    pyautogui.write(app_name)     # type the app name into search
+                    time.sleep(1)                 # wait for the result before hitting Enter
+                    pyautogui.press("enter")      # launch the top result
+                    description = f"{app_name} was launched"   # what we'll report back to the planner
 
-            # HOTKEY: press a keyboard shortcut deterministically (e.g. ctrl s, alt f4)
-            elif next_goal.startswith("HOTKEY:") :
-                hotkey = next_goal.removeprefix("HOTKEY:").strip()  # e.g. "ctrl s"
-                keys = hotkey.split()                               # -> ["ctrl", "s"]
-                pyautogui.hotkey(*keys)                             # press them together
-                description = f"pressed {hotkey}"
+                # HOTKEY: press a keyboard shortcut deterministically (e.g. ctrl s, alt f4)
+                elif next_goal.startswith("HOTKEY:") :
+                    hotkey = next_goal.removeprefix("HOTKEY:").strip()  # e.g. "ctrl s"
+                    keys = hotkey.split()                               # -> ["ctrl", "s"]
+                    pyautogui.hotkey(*keys)                             # press them together
+                    description = f"pressed {hotkey}"
 
-            # TYPE: type exact text into whatever field is already open/focused
-            elif next_goal.startswith("TYPE:") :
-                text = next_goal.removeprefix("TYPE:").strip()
-                pyautogui.write(text)
-                description = f"{text} was typed into that field"
+                # TYPE: type exact text into whatever field is already open/focused
+                elif next_goal.startswith("TYPE:") :
+                    text = next_goal.removeprefix("TYPE:").strip()
+                    pyautogui.write(text)
+                    description = f"{text} was typed into that field"
 
-            # anything else = a normal sub-task that needs the eyes/hands of the vision model
-            else :
-                description, finished = run_task(next_goal, countr)
+                # anything else = a normal sub-task that needs the eyes/hands of the vision model
+                else :
+                    description, finished = run_task(next_goal, countr)
+            except Exception as e :
+                description = f"That step failed with an error : {e}"
 
             countr += 1   # one more step used up
             # record what actually happened as the planner's "user" turn, so next round
@@ -95,6 +103,9 @@ while True :
                 "role" : "user",
                 "content" : description
             })
+
+        else :
+            print("Hit the step limit without finishing....")
 
     # ------------------------------------------------------------
     # always runs (success OR crash): restore the terminal
